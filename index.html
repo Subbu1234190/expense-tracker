@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Full Stack Expense Tracker</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background: #f3f4f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 16px; }
+    .card { background: white; padding: 24px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+    h1 { text-align: center; color: #1f2937; margin-top: 0; font-size: 24px; }
+    .balance-box { background: #2563eb; color: white; padding: 16px; border-radius: 12px; text-align: center; margin-bottom: 20px; }
+    .balance-box p { margin: 0; font-size: 12px; text-transform: uppercase; opacity: 0.85; letter-spacing: 1px; }
+    .balance-box h2 { margin: 6px 0 0; font-size: 32px; }
+    input { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+    input:focus { outline: none; border-color: #2563eb; }
+    button { width: 100%; background: #2563eb; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    h3 { color: #374151; font-size: 16px; margin-top: 24px; margin-bottom: 10px; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { background: #f9fafb; padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #ef4444; font-size: 14px; }
+    .empty { text-align: center; color: #9ca3af; border: none; background: none; display: block; }
+    .del-btn { background: #fee2e2; color: #ef4444; border: none; padding: 4px 8px; border-radius: 4px; width: auto; font-size: 12px; margin-left: 10px; }
+    .del-btn:hover { background: #fecaca; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>💰 Expense Tracker</h1>
+    
+    <div class="balance-box">
+      <p>Total Expenses</p>
+      <h2 id="total">₹0</h2>
+    </div>
+
+    <input id="title" type="text" placeholder="Expense Title (e.g., Biryani, Rent)">
+    <input id="amount" type="number" placeholder="Amount (₹)">
+    <button onclick="addExpense()">+ Add Expense</button>
+
+    <h3>Recent Expenses</h3>
+    <ul id="list">
+      <li class="empty">Loading expenses...</li>
+    </ul>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/expenses';
+
+    // Load saved expenses from Backend
+    async function loadExpenses() {
+      const res = await fetch(API_URL);
+      const expenses = await res.json();
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      let total = 0;
+
+      if (expenses.length === 0) {
+        list.innerHTML = '<li class="empty">No expenses added yet.</li>';
+      } else {
+        expenses.forEach(item => {
+          total += item.amount;
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <span>${item.title}</span>
+            <div>
+              <strong>₹${item.amount}</strong>
+              <button class="del-btn" onclick="deleteExpense(${item.id})">X</button>
+            </div>
+          `;
+          list.appendChild(li);
+        });
+      }
+      document.getElementById('total').innerText = '₹' + total;
+    }
+
+    // Send new expense to Backend
+    async function addExpense() {
+      const titleInput = document.getElementById('title');
+      const amountInput = document.getElementById('amount');
+      const title = titleInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+
+      if (!title || isNaN(amount) || amount <= 0) {
+        alert("Please enter a valid title and amount!");
+        return;
+      }
+
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, amount })
+      });
+
+      titleInput.value = '';
+      amountInput.value = '';
+      loadExpenses();
+    }
+
+    // Delete expense from Backend
+    async function deleteExpense(id) {
+      await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+      loadExpenses();
+    }
+
+    loadExpenses();
+  </script>
+
+</body>
+</html>
